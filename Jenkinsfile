@@ -3,56 +3,48 @@ pipeline {
 
     options {
         timestamps()
+        disableConcurrentBuilds()
         buildDiscarder(logRotator(numToKeepStr: '10'))
     }
 
     stages {
-        stage('Info') {
+        stage('Build') {
             steps {
-                echo "Building branch: ${env.BRANCH_NAME} (build #${env.BUILD_NUMBER})"
+                dir('vulnerable-app') {
+                    sh 'chmod +x mvnw && ./mvnw -B -ntp clean package'
+                }
             }
         }
 
-        stage('Compile') {
+        // SAST : le code est analyse par SonarQube. L'URL et le token viennent
+        // de la configuration Jenkins du serveur nomme 'SonarQube'.
+        stage('Analyse SonarQube') {
             steps {
-                script {
-                    if (isUnix()) {
-                        sh 'rm -rf build && mkdir -p build && javac -d build *.java'
-                    } else {
-                        bat 'if exist build rmdir /s /q build & mkdir build & javac -d build *.java'
+                dir('vulnerable-app') {
+                    withSonarQubeEnv('SonarQube') {
+                        sh './mvnw -B -ntp org.sonarsource.scanner.maven:sonar-maven-plugin:5.2.0.4988:sonar'
                     }
                 }
             }
         }
 
-        stage('Package') {
+        // Attend le resultat envoye par le webhook SonarQube.
+        stage('Quality Gate') {
             steps {
-                script {
-                    if (isUnix()) {
-                        sh 'jar cf tp-git.jar -C build .'
-                    } else {
-                        bat 'jar cf tp-git.jar -C build .'
-                    }
+                timeout(time: 10, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
                 }
-            }
-        }
-
-        // Runs only on master: shows that each branch can behave differently.
-        stage('Deploy') {
-            when { branch 'master' }
-            steps {
-                echo 'Deploying from master (simulated)...'
             }
         }
     }
 
     post {
         success {
-            archiveArtifacts artifacts: 'tp-git.jar', fingerprint: true
-            echo "Branch ${env.BRANCH_NAME}: SUCCESS"
+            archiveArtifacts artifacts: 'vulnerable-app/target/*.jar', fingerprint: true
+            echo 'Pipeline reussi : Quality Gate valide'
         }
         failure {
-            echo "Branch ${env.BRANCH_NAME}: FAILED - check the Compile stage log"
+            echo 'Pipeline en echec : consulter les logs et le tableau de bord SonarQube'
         }
     }
 }
