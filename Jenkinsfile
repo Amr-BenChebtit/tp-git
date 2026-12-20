@@ -18,21 +18,14 @@ pipeline {
 
         // SAST : le code est analyse par SonarQube. L'URL et le token viennent
         // de la configuration Jenkins du serveur nomme 'SonarQube'.
-        stage('Analyse SonarQube') {
+        // qualitygate.wait : l'etape attend le Quality Gate et echoue s'il est refuse.
+        stage('Analyse SonarQube et Quality Gate') {
             steps {
                 dir('vulnerable-app') {
                     withSonarQubeEnv('SonarQube') {
-                        sh './mvnw -B -ntp org.sonarsource.scanner.maven:sonar-maven-plugin:5.2.0.4988:sonar'
+                        sh '''./mvnw -B -ntp org.sonarsource.scanner.maven:sonar-maven-plugin:5.2.0.4988:sonar \
+                            -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=300'''
                     }
-                }
-            }
-        }
-
-        // Attend le resultat envoye par le webhook SonarQube.
-        stage('Quality Gate') {
-            steps {
-                timeout(time: 10, unit: 'MINUTES') {
-                    waitForQualityGate abortPipeline: true
                 }
             }
         }
