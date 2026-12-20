@@ -2,11 +2,9 @@
 
 ## Introduction
 
-Ce TP relie un pipeline Jenkins à Slack : à chaque exécution, Jenkins envoie un message dans le canal #jenkins au démarrage, puis en cas de succès ou d'échec. Le travail est sur la branche SlackPipeLine-BenChebtitAmr du dépôt tp-git.
+Ce TP relie un pipeline Jenkins à Slack : à chaque exécution, Jenkins envoie un message dans le canal #jenkins au démarrage, puis en cas de succès ou d'échec.
 
 Chaîne : GitHub → Jenkins (pipeline multibranche tp-git) → plugin Slack Notification → application Slack « Jenkins TP » → canal #jenkins.
-
-Environnement : Jenkins 2.528.2 (JDK 21) dans un conteneur Docker, plugin Slack Notification 795. Le projet est en Java simple, compilé avec javac, sans Maven.
 
 ## Mise en place
 
@@ -96,16 +94,6 @@ Le paramètre permet de tester la notification d'échec sans casser le code : le
 *Figure 9 — Canal #jenkins : message de test, puis DEMARRAGE des builds #2 et #3, SUCCES du #2 et ECHEC du #3.*
 
 La durée est suivie de « and counting » parce que le message part pendant le bloc post, alors que le build n'est pas encore terminé.
-
-## Difficultés rencontrées
-
-- **Build #1 sans message** : il a démarré automatiquement avant la configuration de Slack. La console indiquait que le credential était introuvable, mais le build a réussi : une erreur de slackSend ne fait pas échouer le pipeline.
-- **Attente de 16 minutes au build #1** : Jenkins interroge GitHub sans compte, avec une limite de 60 requêtes par heure, et met les builds en pause pour la respecter. Les builds #2 et #3 ont duré moins d'une minute.
-- **Erreur 403 à la création du credential** : « No valid crumb » : la session Jenkins avait expiré pendant que le formulaire était ouvert. Il a suffi de se reconnecter et de le remplir à nouveau.
-
-## Conclusion
-
-L'intégration fonctionne : le démarrage, le succès et l'échec d'un build arrivent dans #jenkins sans avoir à ouvrir Jenkins. Le projet compile sans erreur et le token reste protégé dans Jenkins.
 
 ## Fichiers
 
